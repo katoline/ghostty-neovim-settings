@@ -8,7 +8,7 @@
 ghostty/
 ├── config.ghostty        # メイン設定ファイル（各ファイルを読み込む）
 ├── transparency.ghostty  # 透過設定とショートカット
-├── text.ghostty          # 文字の見やすさと配色（太さ・薄い文字・灰色・緑）
+├── text.ghostty          # 文字の見やすさと配色（太さ・斜体・薄い文字・灰色・緑）
 ├── ssh.ghostty           # SSH 接続先で TERM のエラーを出さない
 ├── keymaps.ghostty       # キーマップ設定
 ├── env.ghostty           # 環境変数設定
@@ -34,6 +34,13 @@ WezTerm 版との違い:
 
 ### 3. 文字の見やすさと配色
 - 透過時に文字が薄く見えないよう、少し濃くしています
+- `font-synthetic-style = no-italic,no-bold-italic`: 合成斜体（synthetic italic）を切っています
+  - Ghostty 1.4.0 では、斜体の指定がある日本語（斜体の字形を持たないフォールバックフォント）を合成斜体で描くと、まったく別の漢字に化けます（字の数は同じで、見た目だけが違う字になる）
+  - 影響していたのは、Neovim のコメント（LazyVim の tokyonight はコメントを斜体にする）や、Pi などのコーディングエージェントの表示です。日本語を入力した直後から、その行だけ別の漢字に見えていました
+  - 合成しなければ化けないため、斜体は合成しない設定にしています。斜体の字形を持つ欧文フォントは、これまでどおり本来の斜体で表示されます（日本語は斜体にならず、まっすぐな字で表示されます）
+  - 切るときは `no-` を付けます。既定は `bold,italic,bold-italic` で、有効にする項目を並べる書き方ではありません（`bold,bold-italic` のように書いても、並べなかった `italic` は有効のまま）
+  - 斜体を切っても太字の斜体（bold-italic）は別扱いなので、両方切っています。太字（bold）は合成したままです
+  - 効いているかは `ghostty +show-config --default=false` で確かめられます（`font-synthetic-style = bold,no-italic,no-bold-italic` と出れば斜体の合成は切れています）
 - `font-thicken = true`（強さ 128）: 文字の線を太めに描きます（macOS のみ）
   - macOS 本体のフォントスムージング設定は Ghostty には効きません。太さはこの設定で調整します
 - `faint-opacity = 0.9`: 薄い文字（faint）の不透明度を既定の 0.5 から上げています。コーディングエージェント（Claude Code など）は思考や補足を faint で出すため、透過中でも読めるようにしています
@@ -124,6 +131,17 @@ env = CUSTOM_VAR=value
 
 `env.ghostty` は公開リポジトリに含まれます。トークンなどの秘密情報やマシン固有の値は、同じディレクトリに `env.local.ghostty` を作ってそちらに書いてください。このファイルは `.gitignore` 済みでコミットされません。`config.ghostty` が `?env.local.ghostty` として読み込むので、ファイルが無くてもエラーになりません。作成後は `./setup.sh` を再実行してリンクを張ります。
 
+## テスト
+
+設定が壊れていないかは、リポジトリのルートで次を実行して確かめます（`ghostty` コマンドが PATH にある必要があります）。
+
+```bash
+ghostty +validate-config --config-file=ghostty/config.ghostty  # 設定ファイルの検証
+bash tests/check_ghostty_font_synthetic.sh                     # 合成斜体を切っているか
+```
+
+`.harness/verify.json` に、上記を含む検証コマンドをまとめてあります。
+
 ## 設定の反映
 
 `background-opacity` を変更した場合は、Ghostty を完全に再起動してください。
@@ -152,6 +170,25 @@ env = CUSTOM_VAR=value
 4. macOS では `~/Library/Application Support/com.mitchellh.ghostty/config` も読み込まれます。
    そちらに同じ項目を書くと後勝ちで上書きされることがあるため、内容を確認してください
 
+### 日本語が別の漢字（文字化け）に見える
+
+斜体で描かれる日本語が化ける場合は、合成斜体を切ってください（`text.ghostty` の `font-synthetic-style`。上記「3. 文字の見やすさと配色」）。
+
+切り分けは次の順で行います。
+
+1. 端末に直接出す（化けないなら、端末の文字コードやフォントではなく、アプリ側の斜体が原因）
+   ```bash
+   printf '%s\n' '最終応答の先頭行を完了の合図にする。'
+   ```
+2. Neovim を配色なしで開く（化けないなら、配色の斜体が原因）
+   ```bash
+   nvim --clean 対象のファイル
+   ```
+3. 設定を変えずに、合成斜体だけを切ったウィンドウで確かめる
+   ```bash
+   open -na Ghostty.app --args --font-synthetic-style=no-italic,no-bold-italic
+   ```
+
 ### 透過が動作しない
 
 1. `transparency.ghostty`の設定を確認
@@ -163,7 +200,7 @@ env = CUSTOM_VAR=value
 
 - **config.ghostty**: メイン設定ファイル。各ファイルを `config-file` で読み込みます
 - **transparency.ghostty**: 透過機能とショートカット設定
-- **text.ghostty**: 文字の見やすさと配色（太さ・薄い文字・灰色・緑）
+- **text.ghostty**: 文字の見やすさと配色（太さ・斜体・薄い文字・灰色・緑）
 - **ssh.ghostty**: SSH 接続時の TERM の扱い
 - **keymaps.ghostty**: 追加のキーマップ設定
 - **env.ghostty**: 環境変数の設定
