@@ -5,7 +5,15 @@ end, { desc = "Toggle Vertical Terminal" })
 
 -- LazyVim 標準のターミナル（Snacks）を、下ではなく右側に開くよう上書きする
 -- このファイルは LazyVim の標準キーマップの後に読み込まれるので、同じキーを定義すれば上書きになる
-local right = { position = "right", width = 0.4 } -- 画面幅の 40%
+-- LazyVim はターミナルのバッファに <C-/>・<C-_>（そのターミナルだけを隠す）をバッファローカルで付ける
+-- （snacks の terminal.win.keys の hide_slash / hide_underscore）。バッファローカルの方が優先されるので、
+-- ターミナルの中で押すと下の terminal_root（右列をまとめて開閉）が呼ばれず、1 つだけ隠れて他が残る。
+-- 右列のターミナルでは false にして無効にする。
+local right = {
+	position = "right",
+	width = 0.4, -- 画面幅の 40%
+	keys = { hide_slash = false, hide_underscore = false },
+}
 
 -- 右列のターミナルを「作った順」で覚えておく。
 -- Snacks.terminal.list() は内部のテーブル（tid がキー）を走査するので順番が保証されない。
